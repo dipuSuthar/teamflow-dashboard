@@ -1,24 +1,27 @@
 "use client";
+
 import { getUsers } from "@/src/services/api";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { User } from "@/src/types/user";
 
-export const useUser = () => {
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const data = await getUsers();
-        setUsers(data);
-      } catch (error) {
-        setError("Somthing went worng");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchUsers();
-  }, []);
-  return { users, loading, error };
+export const useUsers = () => {
+  const { data, isLoading, isFetching, error } = useQuery<User[]>({
+    queryKey: ["users"],
+    queryFn: getUsers,
+    staleTime: 1000 * 60 * 5,
+
+    // 🔥 FIXES
+    refetchOnMount: true,
+    refetchOnReconnect: true,
+    refetchOnWindowFocus: true,
+
+    retry: 1,
+  });
+
+  return {
+    users: data ?? [],
+    loading: isLoading,
+    isFetching,
+    error: error instanceof Error ? error.message : null,
+  };
 };
